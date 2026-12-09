@@ -1,0 +1,2268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Arena Peluang: Ekspedisi 4 Turret</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Tata letak dan token visual utama */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+            background-color: #060911;
+            color: #f8fafc;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .font-display {
+            font-family: 'Cinzel', serif;
+        }
+
+        .font-mono-math {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .arena-bg {
+            background:
+                radial-gradient(circle at 18% 20%, rgba(56, 189, 248, 0.14), transparent 45%),
+                radial-gradient(circle at 82% 80%, rgba(251, 191, 36, 0.12), transparent 45%),
+                linear-gradient(180deg, #0b1222 0%, #050811 100%);
+        }
+
+        .panel-card {
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(251, 191, 36, 0.32);
+            box-shadow: 0 22px 60px rgba(0, 0, 0, 0.75);
+        }
+
+        .formula-chip {
+            font-family: 'JetBrains Mono', monospace;
+            background: #050912;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #38bdf8;
+            padding: 0.45rem 0.8rem;
+            border-radius: 0.65rem;
+            font-size: 0.85rem;
+            font-weight: 700;
+            display: inline-block;
+        }
+
+        .btn-ui {
+            cursor: pointer;
+            pointer-events: auto;
+            touch-action: manipulation;
+            transition: transform 0.14s ease, filter 0.14s ease;
+        }
+
+        .btn-ui:hover:not(:disabled) {
+            transform: translateY(-1px);
+            filter: brightness(1.08);
+        }
+
+        .btn-ui:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        .btn-ui:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        #joystickBase {
+            touch-action: none;
+            pointer-events: auto;
+        }
+
+        .action-pad-btn {
+            touch-action: manipulation;
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.1s ease, filter 0.12s ease;
+        }
+
+        .action-pad-btn:active:not(:disabled) {
+            transform: scale(0.91);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(251, 191, 36, 0.45);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="arena-bg min-h-screen flex flex-col">
+
+    <!-- Toast notifikasi non-blocking -->
+    <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] pointer-events-none opacity-0 -translate-y-3 transition-all duration-200">
+        <div class="bg-slate-900/95 border border-amber-400/70 text-amber-100 px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 text-xs sm:text-sm font-semibold whitespace-nowrap">
+            <span id="toastIcon">⚔️</span>
+            <span id="toastMessage">Siap berpetualang</span>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         1. BERANDA & TUJUAN PEMBELAJARAN
+         ===================================================================== -->
+    <main id="homeScreen" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div class="panel-card max-w-4xl w-full rounded-3xl p-5 sm:p-8 relative overflow-hidden">
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-bold uppercase tracking-wider mb-3">
+                    <span>⚔️</span> Game Edukasi Matematika SMA / SMK • Peluang Majemuk
+                </div>
+                <h1 class="font-display text-3xl sm:text-5xl font-extrabold bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500 bg-clip-text text-transparent tracking-wide">
+                    ARENA PELUANG
+                </h1>
+                <p class="text-cyan-300 font-bold text-xs sm:text-sm tracking-widest uppercase mt-1">
+                    Ekspedisi 4 Turret
+                </p>
+                <p class="text-slate-300 text-xs sm:text-sm mt-3 max-w-2xl mx-auto leading-relaxed">
+                    Susuri jalur arena dari <strong>Tahap 1 hingga Tahap 4</strong> secara berurutan. Dekati setiap <strong>Turret</strong> untuk membuka materinya, kalahkan <strong>Monster Penjaga</strong> di depannya, lalu jawab <strong>Soal Latihan</strong> untuk meruntuhkan Turret dan membuka jalan berikutnya!
+                </p>
+            </div>
+
+            <!-- Panel Tujuan Pembelajaran -->
+            <div class="bg-slate-950/80 border border-slate-700/80 rounded-2xl p-4 sm:p-5 mb-6">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <span class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">🎯</span>
+                    <h2 class="text-base sm:text-lg font-bold text-white">Tujuan Pembelajaran</h2>
+                </div>
+                <ul class="space-y-2.5 text-xs sm:text-sm text-slate-300">
+                    <li class="flex items-start gap-3">
+                        <span class="mt-0.5 w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 flex items-center justify-center text-xs font-bold shrink-0">1</span>
+                        <span>Membedakan <strong>kejadian saling lepas</strong>, <strong>tidak saling lepas</strong>, <strong>saling bebas</strong>, dan <strong>kejadian bersyarat</strong>.</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="mt-0.5 w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs font-bold shrink-0">2</span>
+                        <span>Menghitung peluang kejadian majemuk menggunakan <strong>aturan penjumlahan</strong> dan <strong>aturan perkalian</strong>.</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="mt-0.5 w-5 h-5 rounded-full bg-purple-500/20 text-purple-300 flex items-center justify-center text-xs font-bold shrink-0">3</span>
+                        <span>Menerapkan konsep peluang majemuk dalam <strong>masalah kontekstual sehari-hari</strong>.</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Ringkasan 4 Tahap Berurutan -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-7 text-xs">
+                <div class="bg-sky-950/45 border border-sky-500/40 rounded-xl p-3">
+                    <div class="text-[10px] font-extrabold uppercase text-sky-400">Tahap 1</div>
+                    <div class="font-bold text-white text-sm mt-0.5">Turret 1: Saling Lepas</div>
+                    <div class="text-slate-400 text-[11px] mt-1">Materi 1 ➔ Monster 1 ➔ Soal 1</div>
+                </div>
+                <div class="bg-emerald-950/45 border border-emerald-500/40 rounded-xl p-3">
+                    <div class="text-[10px] font-extrabold uppercase text-emerald-400">Tahap 2</div>
+                    <div class="font-bold text-white text-sm mt-0.5">Turret 2: Tak Saling Lepas</div>
+                    <div class="text-slate-400 text-[11px] mt-1">Materi 2 ➔ Monster 2 ➔ Soal 2</div>
+                </div>
+                <div class="bg-purple-950/45 border border-purple-500/40 rounded-xl p-3">
+                    <div class="text-[10px] font-extrabold uppercase text-purple-400">Tahap 3</div>
+                    <div class="font-bold text-white text-sm mt-0.5">Turret 3: Saling Bebas</div>
+                    <div class="text-slate-400 text-[11px] mt-1">Materi 3 ➔ Monster 3 ➔ Soal 3</div>
+                </div>
+                <div class="bg-amber-950/45 border border-amber-500/40 rounded-xl p-3">
+                    <div class="text-[10px] font-extrabold uppercase text-amber-400">Tahap 4</div>
+                    <div class="font-bold text-white text-sm mt-0.5">Turret 4: Bersyarat</div>
+                    <div class="text-slate-400 text-[11px] mt-1">Materi 4 ➔ Monster 4 ➔ Soal 4</div>
+                </div>
+            </div>
+
+            <!-- Tombol Beranda -->
+            <div class="flex flex-col sm:flex-row gap-3.5 justify-center relative z-10">
+                <button type="button" id="btnHomeCodex" onclick="openCodexModal()" class="btn-ui px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/45 text-cyan-200 font-bold flex items-center justify-center gap-2 text-sm sm:text-base">
+                    <span>📖</span> Kitab Materi
+                </button>
+                <button type="button" id="btnHomeStart" onclick="startExpedition()" class="btn-ui px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-950 font-extrabold flex items-center justify-center gap-2 text-sm sm:text-base shadow-lg shadow-amber-500/25">
+                    <span>⚔️</span> Mulai Ekspedisi
+                </button>
+            </div>
+
+            <!-- Kredit Pengembang -->
+            <div class="mt-6 pt-4 border-t border-slate-800/90 text-center">
+                <p class="text-xs sm:text-sm font-bold tracking-wider uppercase text-amber-300">
+                    Dikembangkan oleh JOURDAN RAFI ANNUR XII.2
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         2. LAYAR ARENA KORIDOR BERTAHAP
+         ===================================================================== -->
+    <section id="arenaScreen" class="hidden flex-1 flex flex-col h-screen max-h-screen overflow-hidden relative">
+        <!-- Header HUD -->
+        <header class="bg-slate-950/95 border-b border-slate-800 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+            <!-- Kiri: Hero & HP -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-600 to-slate-900 border border-amber-400/50 flex items-center justify-center text-lg shadow">
+                    🗡️
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-xs sm:text-sm text-white">Samurai Peluang</span>
+                        <span id="hudStageBadge" class="text-[11px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold">Tahap 1/4</span>
+                    </div>
+                    <div class="w-24 sm:w-32 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700 mt-1">
+                        <div id="hudHpBar" class="h-full bg-gradient-to-r from-emerald-400 to-green-500 transition-all duration-150" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tengah: Langkah 4 Turret + Skor + Streak -->
+            <div class="flex items-center gap-2 sm:gap-3 text-xs">
+                <div id="hudStageSteps" class="hidden md:flex items-center gap-1 bg-slate-900 px-2.5 py-1 rounded-xl border border-slate-800"></div>
+                <div class="px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-amber-300 font-bold">
+                    Skor: <span id="hudScoreText">0</span>
+                </div>
+                <div class="px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-emerald-300 font-bold">
+                    Streak: <span id="hudStreakText">0🔥</span>
+                </div>
+            </div>
+
+            <!-- Kanan: Tombol Materi Turret, Kitab Materi, Suara, Selesai & Reset -->
+            <div class="flex items-center gap-1.5">
+                <button type="button" id="btnTurretMaterialHud" onclick="openCurrentTurretMaterial()" class="btn-ui px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-bold flex items-center gap-1">
+                    <span>🏰</span> <span>Materi Turret</span>
+                </button>
+                <button type="button" onclick="openCodexModal()" class="btn-ui px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-bold flex items-center gap-1">
+                    <span>📖</span> <span class="hidden sm:inline">Kitab</span>
+                </button>
+                <button type="button" id="btnSoundToggle" onclick="toggleAudioMute()" class="btn-ui p-1.5 sm:p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm" title="Suara">
+                    🔊
+                </button>
+                <button type="button" onclick="openReflectionScreen()" class="btn-ui px-2.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-purple-200 text-xs font-bold">
+                    🏁 <span class="hidden sm:inline">Selesai</span>
+                </button>
+                <button type="button" onclick="resetExpedition()" class="btn-ui p-1.5 sm:p-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 text-xs sm:text-sm" title="Reset">
+                    🔄
+                </button>
+            </div>
+        </header>
+
+        <!-- Area Canvas & Kontrol -->
+        <div id="canvasWrapper" class="relative flex-1 w-full overflow-hidden">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Panduan Tahap Aktif -->
+            <div class="absolute top-3 left-1/2 -translate-x-1/2 pointer-events-none bg-slate-950/85 border border-amber-400/40 px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs text-amber-100 flex items-center gap-2 shadow-lg max-w-[92vw]">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+                <span id="stageObjectiveBanner" class="truncate">Tahap 1: Gerakkan Hero ke kanan menuju Turret 1!</span>
+            </div>
+
+            <!-- Analog Virtual Kiri Bawah -->
+            <div id="joystickBase" class="absolute bottom-5 left-5 sm:bottom-7 sm:left-7 w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-slate-900/65 border-2 border-cyan-400/45 flex items-center justify-center z-20 shadow-xl">
+                <div class="absolute inset-2.5 rounded-full border border-dashed border-slate-600/50 pointer-events-none"></div>
+                <span class="absolute top-1.5 text-[9px] text-slate-400 font-bold pointer-events-none">▲</span>
+                <span class="absolute bottom-1.5 text-[9px] text-slate-400 font-bold pointer-events-none">▼</span>
+                <span class="absolute left-2 text-[9px] text-slate-400 font-bold pointer-events-none">◀</span>
+                <span class="absolute right-2 text-[9px] text-cyan-300 font-bold pointer-events-none">▶</span>
+                <div id="joystickThumb" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 border-2 border-white/85 shadow-lg pointer-events-none flex items-center justify-center text-slate-950 font-extrabold text-xs">
+                    ✥
+                </div>
+            </div>
+
+            <!-- Tombol Skill & Serang Kanan Bawah -->
+            <div class="absolute bottom-5 right-5 sm:bottom-7 sm:right-7 z-30 flex flex-col items-end gap-2.5 pointer-events-auto">
+                <div class="flex items-center gap-2.5 mr-1">
+                    <button type="button" id="btnSkillDash" onclick="triggerDash()" class="action-pad-btn relative w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-sky-500 to-indigo-700 border-2 border-sky-300 shadow-lg flex flex-col items-center justify-center text-white overflow-hidden">
+                        <span class="text-lg sm:text-xl">⚡</span>
+                        <span class="text-[9px] font-bold uppercase">Dash</span>
+                        <span id="dashCooldownBadge" class="hidden pointer-events-none absolute inset-0 bg-slate-950/80 flex items-center justify-center text-xs font-extrabold text-sky-300">3s</span>
+                    </button>
+
+                    <button type="button" id="btnSkillNova" onclick="triggerNova()" class="action-pad-btn relative w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-purple-500 to-fuchsia-700 border-2 border-purple-300 shadow-lg flex flex-col items-center justify-center text-white overflow-hidden">
+                        <span class="text-lg sm:text-xl">💥</span>
+                        <span class="text-[9px] font-bold uppercase">Nova</span>
+                        <span id="novaCooldownBadge" class="hidden pointer-events-none absolute inset-0 bg-slate-950/80 flex items-center justify-center text-xs font-extrabold text-purple-300">4s</span>
+                    </button>
+                </div>
+
+                <button type="button" id="btnAttackMain" onclick="triggerBasicAttack()" class="action-pad-btn w-20 h-20 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 border-2 border-amber-200 shadow-xl flex flex-col items-center justify-center text-slate-950">
+                    <span class="text-2xl sm:text-3xl">⚔️</span>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider">Serang</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         MODAL 1: MATERI TURRET AKTIF
+         ===================================================================== -->
+    <div id="turretMaterialModal" class="fixed inset-0 z-40 hidden bg-slate-950/85 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="panel-card max-w-2xl w-full rounded-3xl p-5 sm:p-7 my-auto border-cyan-400/50">
+            <div class="flex items-center justify-between gap-2 pb-3.5 mb-4 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <span id="tmIcon" class="w-10 h-10 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-xl">🏰</span>
+                    <div>
+                        <span id="tmStageTag" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Tahap 1 dari 4 • Materi Turret</span>
+                        <h3 id="tmTitle" class="text-lg sm:text-xl font-bold text-white">Kejadian Saling Lepas</h3>
+                    </div>
+                </div>
+                <button type="button" onclick="closeTurretMaterialModal()" class="btn-ui w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-bold text-lg">
+                    ✕
+                </button>
+            </div>
+
+            <div class="space-y-4 text-xs sm:text-sm text-slate-200 mb-6">
+                <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4">
+                    <div class="text-xs font-bold text-cyan-300 uppercase mb-1">Konsep Inti:</div>
+                    <p id="tmConcept" class="leading-relaxed text-slate-200"></p>
+                    <div class="mt-3">
+                        <span class="text-xs text-slate-400 block mb-1">Rumus Utama:</span>
+                        <div id="tmFormula" class="formula-chip"></div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/90 border-l-4 border-amber-400 rounded-2xl p-4">
+                    <div class="text-xs font-bold text-amber-300 uppercase mb-1.5">Contoh Singkat:</div>
+                    <div id="tmExample" class="leading-relaxed text-slate-200 space-y-1"></div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p class="text-xs text-slate-400 text-center sm:text-left">
+                    Lanjutkan untuk menghadapi <strong>Monster Penjaga</strong> di depan Turret ini.
+                </p>
+                <button type="button" id="btnProceedAfterMaterial" onclick="closeTurretMaterialModal()" class="btn-ui w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2">
+                    <span>⚔️</span> Lanjut ke Arena
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 2: SOAL LATIHAN TURRET (SETELAH MONSTER DIKALAHKAN)
+         ===================================================================== -->
+    <div id="turretQuestionModal" class="fixed inset-0 z-40 hidden bg-slate-950/85 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="panel-card max-w-2xl w-full rounded-3xl p-5 sm:p-7 my-auto border-amber-400/50">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-4 border-b border-slate-800">
+                <div class="flex items-center gap-2">
+                    <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold uppercase" id="tqTurretBadge">
+                        🏰 Turret 1
+                    </span>
+                    <span class="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-bold" id="tqTopicBadge">
+                        Saling Lepas
+                    </span>
+                </div>
+                <span class="text-xs font-semibold text-emerald-300">Monster Penjaga Tumbang!</span>
+            </div>
+
+            <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-4 sm:p-5 mb-5">
+                <p class="text-xs text-amber-300 font-semibold mb-2">
+                    🛡️ Jawab soal kontekstual materi Turret ini untuk meruntuhkan Turret dan membuka gerbang tahap berikutnya:
+                </p>
+                <p id="tqQuestionText" class="text-slate-100 text-sm sm:text-base leading-relaxed font-medium"></p>
+            </div>
+
+            <div id="tqOptionsBox" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5"></div>
+
+            <div id="tqExplanationBox" class="hidden rounded-2xl p-4 sm:p-5 mb-5 border">
+                <div class="flex items-center gap-2.5 mb-2">
+                    <span id="tqFeedbackIcon" class="text-2xl">✅</span>
+                    <h4 id="tqFeedbackTitle" class="font-bold text-base sm:text-lg">Pembahasan</h4>
+                </div>
+                <div id="tqExplanationText" class="text-xs sm:text-sm text-slate-200 leading-relaxed space-y-1.5"></div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+                <button type="button" onclick="openCurrentTurretMaterial()" class="btn-ui px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-200 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                    <span>📘</span> Materi Turret Ini
+                </button>
+                <button type="button" id="tqContinueBtn" onclick="advanceAfterTurretQuestion()" class="hidden btn-ui px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg">
+                    Lanjut ➔
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 3: HERO GUGUR (SAAT HP HERO <= 0)
+         ===================================================================== -->
+    <div id="heroDefeatedModal" class="fixed inset-0 z-50 hidden bg-slate-950/90 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="panel-card max-w-lg w-full rounded-3xl p-6 sm:p-7 my-auto border-rose-500/60 text-center">
+            <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-rose-500/20 border border-rose-400/50 flex items-center justify-center text-3xl">
+                💀
+            </div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-rose-400 mb-1">
+                HP Habis • Pertahanan Tembus
+            </div>
+            <h3 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-2">
+                Hero Gugur!
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5">
+                Samurai Peluang gugur terkena serangan <strong id="defeatedMonsterName" class="text-rose-300">Monster Penjaga</strong>. Gunakan <strong>Dash (⚡)</strong> untuk menghindar dan serang balik dengan <strong>Serang (⚔️)</strong> atau <strong>Nova (💥)</strong>!
+            </p>
+
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 mb-6 flex items-center justify-around text-xs">
+                <div>
+                    <div class="text-slate-400">Posisi Tahap</div>
+                    <div id="defeatedStageText" class="font-extrabold text-cyan-300 text-sm mt-0.5">Tahap 1 / 4</div>
+                </div>
+                <div class="h-8 w-px bg-slate-800"></div>
+                <div>
+                    <div class="text-slate-400">Skor Saat Ini</div>
+                    <div id="defeatedScoreText" class="font-extrabold text-amber-300 text-sm mt-0.5">0</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button type="button" onclick="returnToHomeScreen()" class="btn-ui px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs sm:text-sm">
+                    🏠 Kembali ke Beranda
+                </button>
+                <button type="button" onclick="retryCurrentStage()" class="btn-ui px-6 py-3 rounded-2xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg">
+                    🔄 Ulangi Tahap Ini
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 4: KITAB MATERI LENGKAP
+         ===================================================================== -->
+    <div id="codexModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="panel-card max-w-4xl w-full rounded-3xl p-5 sm:p-7 my-auto max-h-[90vh] flex flex-col border-cyan-400/45">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-xl">📖</span>
+                    <div>
+                        <h2 class="text-lg sm:text-2xl font-bold text-white">Kitab Materi: Peluang Majemuk</h2>
+                        <p class="text-xs text-slate-400">Ringkasan 4 jenis peluang majemuk beserta rumus & contoh singkat.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCodexModal()" class="btn-ui w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-bold text-lg">
+                    ✕
+                </button>
+            </div>
+
+            <div id="codexCardsList" class="overflow-y-auto pr-1 py-4 space-y-4 text-sm"></div>
+
+            <div class="pt-3 border-t border-slate-800 flex justify-end shrink-0">
+                <button type="button" onclick="closeCodexModal()" class="btn-ui px-6 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm">
+                    Tutup Kitab ✓
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         3. HALAMAN REFLEKSI PEMBELAJARAN
+         ===================================================================== -->
+    <section id="reflectionScreen" class="hidden flex-1 py-6 px-4 sm:px-6 overflow-y-auto">
+        <div class="panel-card max-w-4xl mx-auto rounded-3xl p-5 sm:p-8">
+            <div class="text-center border-b border-slate-800 pb-6 mb-6">
+                <div id="refStatusBadge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold uppercase tracking-wider mb-3">
+                    🏆 Ringkasan Ekspedisi & Refleksi
+                </div>
+                <h2 class="font-display text-2xl sm:text-4xl font-extrabold text-white">Refleksi Pembelajaran</h2>
+                <p class="text-slate-400 text-xs sm:text-sm mt-1">Rekapitulasi skor, akurasi per tipe soal, dan refleksi diri siswa</p>
+            </div>
+
+            <!-- Rangkuman Skor & Akurasi -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 text-center">
+                    <div class="text-xs text-slate-400 mb-1">Total Skor</div>
+                    <div id="refScoreDisplay" class="text-2xl sm:text-3xl font-extrabold text-amber-400">0</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 text-center">
+                    <div class="text-xs text-slate-400 mb-1">Turret Runtuh</div>
+                    <div id="refTurretDisplay" class="text-2xl sm:text-3xl font-extrabold text-cyan-300">0 / 4</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 text-center">
+                    <div class="text-xs text-slate-400 mb-1">Soal Benar</div>
+                    <div id="refCorrectDisplay" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">0 / 4</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 text-center">
+                    <div class="text-xs text-slate-400 mb-1">Akurasi Total</div>
+                    <div id="refAccuracyDisplay" class="text-2xl sm:text-3xl font-extrabold text-purple-300">0%</div>
+                </div>
+            </div>
+
+            <!-- Akurasi per Tipe Soal -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 mb-7">
+                <h3 class="font-bold text-white text-base sm:text-lg mb-4">📊 Akurasi per Tipe Soal Peluang Majemuk</h3>
+                <div id="refCategoryAccuracyList" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- Pertanyaan Refleksi Diri Interaktif -->
+            <div class="bg-slate-900/85 border border-amber-500/30 rounded-2xl p-5 sm:p-6 mb-6">
+                <h3 class="font-bold text-amber-300 text-base sm:text-lg mb-1">✍️ Refleksi Diri Siswa</h3>
+                <p class="text-xs text-slate-400 mb-5">Jawab pertanyaan refleksi di bawah ini lalu salin atau unduh ringkasan hasil belajarmu.</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nama Siswa</label>
+                        <input type="text" id="studentNameField" placeholder="Contoh: Aulia Rahma" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Kelas</label>
+                        <input type="text" id="studentClassField" placeholder="Contoh: XII.2" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm focus:outline-none focus:border-amber-400">
+                    </div>
+                </div>
+
+                <div class="mb-5">
+                    <label class="block text-sm font-semibold text-white mb-2">1. Bagian peluang majemuk mana yang paling mudah dan paling menantang bagimu?</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-slate-950/75 p-3 rounded-xl border border-slate-800">
+                            <span class="text-xs text-emerald-400 font-bold block mb-2">Paling Mudah:</span>
+                            <div id="easyChipsBox" class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="selectReflectionTopic('easy', this)" class="ref-tag px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300 border border-slate-700">Saling Lepas</button>
+                                <button type="button" onclick="selectReflectionTopic('easy', this)" class="ref-tag px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300 border border-slate-700">Tidak Saling Lepas</button>
+                                <button type="button" onclick="selectReflectionTopic('easy', this)" class="ref-tag px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300 border border-slate-700">Saling Bebas</button>
+                                <button type="button" onclick="selectReflectionTopic('easy', this)" class="ref-tag px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300 border border-slate-700">Kejadian Bersyarat</button>
+                            </div>
+                        </div>
+                        <div class="bg-slate-950/75 p-3 rounded-xl border border-slate-800">
+                            <span class="text-xs text-amber-400 font-bold block mb-2">Paling Menantang:</span>
+                            <div id="hardChipsBox" class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="selectReflectionTopic('hard', this)" class="ref-tag px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300 border border-slate-700">Saling Lepas</button>
+                                <button type="button" onclick="selectReflectionTopic('hard', this)" class="ref-tag px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300 border border-slate-700">Tidak Saling Lepas</button>
+                                <button type="button" onclick="selectReflectionTopic('hard', this)" class="ref-tag px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300 border border-slate-700">Saling Bebas</button>
+                                <button type="button" onclick="selectReflectionTopic('hard', this)" class="ref-tag px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300 border border-slate-700">Kejadian Bersyarat</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-5">
+                    <label class="block text-sm font-semibold text-white mb-1.5">2. Bagaimana cara membedakan kapan harus menjumlahkan (+) dan kapan harus mengalikan (×) peluang?</label>
+                    <button type="button" onclick="applyReflectionGuideQ2()" class="mb-2 text-xs px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25">
+                        + Isi contoh jawaban
+                    </button>
+                    <textarea id="refQuestion2Input" rows="2" placeholder="Tuliskan jawabanmu di sini..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm focus:outline-none focus:border-amber-400"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-white mb-1.5">3. Berikan satu contoh situasi nyata di sekitarmu yang melibatkan peluang majemuk:</label>
+                    <textarea id="refQuestion3Input" rows="2" placeholder="Contoh: Peluang hari ini turun hujan dan perjalanan ke sekolah padat kendaraan..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm focus:outline-none focus:border-amber-400"></textarea>
+                </div>
+            </div>
+
+            <!-- Tombol Salin, Unduh & Main Lagi -->
+            <div class="flex flex-col sm:flex-row flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap gap-2.5 w-full sm:w-auto">
+                    <button type="button" onclick="copyReflectionReport()" class="btn-ui flex-1 sm:flex-initial px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
+                        <span>📋</span> Salin Ringkasan
+                    </button>
+                    <button type="button" onclick="downloadReflectionReport()" class="btn-ui flex-1 sm:flex-initial px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg">
+                        <span>⬇️</span> Unduh Laporan (.txt)
+                    </button>
+                </div>
+
+                <button type="button" onclick="resetExpedition()" class="btn-ui w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2">
+                    <span>🔄</span> Main Lagi
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        /* =====================================================================
+           1. DATA 4 TAHAP BERURUTAN (MATERI TURRET, MONSTER & SOAL)
+           ===================================================================== */
+        const STAGES = [
+            {
+                stageNum: 1,
+                turretTitle: "Turret 1",
+                topic: "Kejadian Saling Lepas",
+                shortTopic: "Saling Lepas",
+                monsterName: "Ent Bara Dadu",
+                color: "#38bdf8",
+                icon: "🎲",
+                turretX: 520,
+                gateX: 640,
+                ruleLabel: "Aturan Penjumlahan • Kata Kunci 'ATAU' (∪)",
+                concept: "Dua kejadian A dan B disebut <strong>saling lepas</strong> jika keduanya <strong>tidak mungkin terjadi bersamaan</strong> (irisan kosong, A ∩ B = ∅).",
+                formula: "P(A ∪ B) = P(A) + P(B)",
+                exampleHtml: `
+                    <p>Melempar 1 dadu seimbang. Peluang muncul mata dadu <strong>2 atau 5</strong>:</p>
+                    <p>• P(2) = 1/6 dan P(5) = 1/6. Karena tidak bisa muncul bersamaan, P(2 ∪ 5) = 1/6 + 1/6 = <strong>2/6 = 1/3</strong>.</p>
+                `,
+                questions: [
+                    {
+                        text: "Sebuah dadu bermata enam yang seimbang dilempar satu kali. Berapa peluang munculnya mata dadu bilangan prima genap atau mata dadu kelipatan 5?",
+                        options: ["1/6", "2/6 (atau 1/3)", "3/6 (atau 1/2)", "5/6"],
+                        correctIndex: 1,
+                        explanation: `
+                            <p>• Ruang sampel S = {1, 2, 3, 4, 5, 6} → n(S) = 6.</p>
+                            <p>• Prima genap = {2} → P(A) = 1/6; Kelipatan 5 = {5} → P(B) = 1/6.</p>
+                            <p>• Saling lepas (A ∩ B = ∅), maka P(A ∪ B) = 1/6 + 1/6 = <strong>2/6 = 1/3</strong>.</p>
+                        `
+                    },
+                    {
+                        text: "Kotak undian berisi 20 kupon bernomor 1–20. Jika diambil 1 kupon acak, berapa peluang terambil kupon kelipatan 6 atau faktor dari 5?",
+                        options: ["4/20 (atau 1/5)", "5/20 (atau 1/4)", "6/20 (atau 3/10)", "7/20"],
+                        correctIndex: 1,
+                        explanation: `
+                            <p>• Kelipatan 6 = {6, 12, 18} → P(A) = 3/20.</p>
+                            <p>• Faktor dari 5 = {1, 5} → P(B) = 2/20.</p>
+                            <p>• Saling lepas: P(A ∪ B) = 3/20 + 2/20 = <strong>5/20 = 1/4</strong>.</p>
+                        `
+                    }
+                ]
+            },
+            {
+                stageNum: 2,
+                turretTitle: "Turret 2",
+                topic: "Kejadian Tidak Saling Lepas",
+                shortTopic: "Tidak Saling Lepas",
+                monsterName: "Ent Rimbun Kartu",
+                color: "#10b981",
+                icon: "🃏",
+                turretX: 1120,
+                gateX: 1240,
+                ruleLabel: "Aturan Penjumlahan • Kata Kunci 'ATAU' (∪)",
+                concept: "Dua kejadian A dan B disebut <strong>tidak saling lepas</strong> jika keduanya <strong>dapat terjadi bersamaan</strong> sehingga memiliki irisan (A ∩ B ≠ ∅).",
+                formula: "P(A ∪ B) = P(A) + P(B) − P(A ∩ B)",
+                exampleHtml: `
+                    <p>Dari 1 set kartu remi (52 kartu), diambil 1 kartu. Peluang terambil kartu <strong>As atau Hati</strong>:</p>
+                    <p>• P(As) = 4/52, P(Hati) = 13/52, dan irisan P(As ∩ Hati) = 1/52.</p>
+                    <p>• P(As ∪ Hati) = 4/52 + 13/52 − 1/52 = <strong>16/52 = 4/13</strong>.</p>
+                `,
+                questions: [
+                    {
+                        text: "Dari satu set kartu bridge lengkap (52 kartu), diambil satu kartu secara acak. Berapa peluang terambil kartu bernomor 10 atau kartu berwarna merah?",
+                        options: ["26/52", "28/52 (atau 7/13)", "30/52 (atau 15/26)", "2/52"],
+                        correctIndex: 1,
+                        explanation: `
+                            <p>• Kartu bernomor 10 ada 4 → P(10) = 4/52; Kartu merah ada 26 → P(Merah) = 26/52.</p>
+                            <p>• Irisan (10 Hati & 10 Wajik) ada 2 → P(10 ∩ Merah) = 2/52.</p>
+                            <p>• P(A ∪ B) = 4/52 + 26/52 − 2/52 = <strong>28/52 = 7/13</strong>.</p>
+                        `
+                    },
+                    {
+                        text: "Di kelas XI SMK ada 30 siswa: 18 gemar Pemrograman Web, 15 gemar Desain Grafis, dan 8 gemar keduanya. Peluang terpilih siswa yang gemar Web atau Desain adalah...",
+                        options: ["25/30 (atau 5/6)", "33/30", "23/30", "8/30 (atau 4/15)"],
+                        correctIndex: 0,
+                        explanation: `
+                            <p>• P(Web) = 18/30, P(Desain) = 15/30, dan P(Web ∩ Desain) = 8/30.</p>
+                            <p>• P(Web ∪ Desain) = 18/30 + 15/30 − 8/30 = <strong>25/30 = 5/6</strong>.</p>
+                        `
+                    }
+                ]
+            },
+            {
+                stageNum: 3,
+                turretTitle: "Turret 3",
+                topic: "Kejadian Saling Bebas",
+                shortTopic: "Saling Bebas",
+                monsterName: "Ent Waktu Koin",
+                color: "#a855f7",
+                icon: "🪙",
+                turretX: 1720,
+                gateX: 1840,
+                ruleLabel: "Aturan Perkalian • Kata Kunci 'DAN' (∩)",
+                concept: "Dua kejadian A dan B disebut <strong>saling bebas</strong> apabila terjadinya kejadian A <strong>tidak memengaruhi</strong> peluang terjadinya kejadian B.",
+                formula: "P(A ∩ B) = P(A) × P(B)",
+                exampleHtml: `
+                    <p>Melempar 1 koin dan 1 dadu bersamaan. Peluang muncul <strong>Gambar pada koin dan mata 6 pada dadu</strong>:</p>
+                    <p>• P(Gambar) = 1/2 dan P(6) = 1/6 → P(G ∩ 6) = 1/2 × 1/6 = <strong>1/12</strong>.</p>
+                `,
+                questions: [
+                    {
+                        text: "Peluang Budi lulus ujian teori adalah 0,8 dan peluang Citra lulus ujian yang sama adalah 0,75. Jika kelulusan mereka saling bebas, berapa peluang keduanya lulus?",
+                        options: ["0,55", "0,60", "0,75", "1,55"],
+                        correctIndex: 1,
+                        explanation: `
+                            <p>• Kejadian saling bebas: P(Budi ∩ Citra) = P(Budi) × P(Citra).</p>
+                            <p>• Hitungan: 0,8 × 0,75 = <strong>0,60</strong>.</p>
+                        `
+                    },
+                    {
+                        text: "Peluang hujan hari ini 2/5 dan peluang bus terlambat 1/4. Jika cuaca dan bus saling bebas, berapa peluang hari ini TIDAK hujan dan bus TIDAK terlambat?",
+                        options: ["2/20 (atau 1/10)", "6/20 (atau 3/10)", "9/20", "13/20"],
+                        correctIndex: 2,
+                        explanation: `
+                            <p>• P(Tidak Hujan) = 1 − 2/5 = 3/5; P(Tidak Terlambat) = 1 − 1/4 = 3/4.</p>
+                            <p>• Saling bebas: 3/5 × 3/4 = <strong>9/20</strong>.</p>
+                        `
+                    }
+                ]
+            },
+            {
+                stageNum: 4,
+                turretTitle: "Turret 4",
+                topic: "Kejadian Bersyarat",
+                shortTopic: "Kejadian Bersyarat",
+                monsterName: "Ent Ramalan Kotak",
+                color: "#f59e0b",
+                icon: "🔮",
+                turretX: 2320,
+                gateX: 2440,
+                ruleLabel: "Aturan Perkalian & Bersyarat • Kata Kunci 'JIKA / TANPA PENGEMBALIAN' (|)",
+                concept: "<strong>Kejadian bersyarat</strong> adalah peluang kejadian A dengan syarat kejadian B <strong>sudah terjadi</strong> sehingga ruang sampel dapat berubah.",
+                formula: "P(A | B) = P(A ∩ B) / P(B)",
+                exampleHtml: `
+                    <p>Kotak berisi 3 bola merah & 2 biru. Diambil 2 bola satu per satu <strong>tanpa pengembalian</strong>. Peluang keduanya merah:</p>
+                    <p>• P(M₁) = 3/5, lalu sisa 4 bola (2 merah) → P(M₂ | M₁) = 2/4.</p>
+                    <p>• P(M₁ ∩ M₂) = 3/5 × 2/4 = 6/20 = <strong>3/10</strong>.</p>
+                `,
+                questions: [
+                    {
+                        text: "Kotak berisi 6 sensor bagus dan 4 sensor rusak. Diambil 2 sensor satu per satu TANPA pengembalian. Berapakah peluang kedua sensor yang terambil semuanya bagus?",
+                        options: ["6/10 × 6/10 = 36/100", "6/10 × 5/9 = 1/3", "6/10 × 5/10 = 3/10", "6/10 + 5/9 = 104/90"],
+                        correctIndex: 1,
+                        explanation: `
+                            <p>• Pengambilan pertama bagus: P(B₁) = 6/10.</p>
+                            <p>• Tanpa pengembalian, tersisa 9 sensor dengan 5 bagus → P(B₂ | B₁) = 5/9.</p>
+                            <p>• Peluang keduanya bagus: 6/10 × 5/9 = 30/90 = <strong>1/3</strong>.</p>
+                        `
+                    },
+                    {
+                        text: "Peluang tim robotik lolos penyisihan adalah 0,7 dan peluang lolos penyisihan DAN juara final adalah 0,42. Jika tim lolos penyisihan, berapa peluang tim juara final?",
+                        options: ["0,294", "0,42", "0,60", "0,70"],
+                        correctIndex: 2,
+                        explanation: `
+                            <p>• P(Juara | Lolos) = P(Juara ∩ Lolos) / P(Lolos).</p>
+                            <p>• Hitungan: 0,42 / 0,7 = <strong>0,60</strong>.</p>
+                        `
+                    }
+                ]
+            }
+        ];
+
+        /* =====================================================================
+           2. AUDIO OPSIONAL (AMAN DENGAN TRY...CATCH)
+           ===================================================================== */
+        let audioContextObj = null;
+        let isAudioMuted = false;
+
+        function prepareAudio() {
+            try {
+                if (!audioContextObj) {
+                    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtor) {
+                        audioContextObj = new AudioCtor();
+                    }
+                }
+                if (audioContextObj && audioContextObj.state === 'suspended') {
+                    audioContextObj.resume();
+                }
+            } catch (err) {
+                // Abaikan bila lingkungan tidak mendukung AudioContext
+            }
+        }
+
+        function playEffect(type) {
+            if (isAudioMuted) return;
+            try {
+                prepareAudio();
+                if (!audioContextObj) return;
+                const now = audioContextObj.currentTime;
+                const osc = audioContextObj.createOscillator();
+                const gain = audioContextObj.createGain();
+                osc.connect(gain);
+                gain.connect(audioContextObj.destination);
+
+                if (type === 'attack') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(420, now);
+                    osc.frequency.exponentialRampToValueAtTime(140, now + 0.13);
+                    gain.gain.setValueAtTime(0.13, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                    osc.start(now);
+                    osc.stop(now + 0.14);
+                } else if (type === 'success') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.08);
+                    osc.frequency.setValueAtTime(783.99, now + 0.16);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'damage') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(195, now);
+                    osc.frequency.linearRampToValueAtTime(110, now + 0.24);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                }
+            } catch (err) {
+                // Abaikan error suara
+            }
+        }
+
+        function toggleAudioMute() {
+            isAudioMuted = !isAudioMuted;
+            const btn = document.getElementById('btnSoundToggle');
+            if (btn) btn.textContent = isAudioMuted ? '🔇' : '🔊';
+            showToast(isAudioMuted ? 'Suara dimatikan' : 'Suara diaktifkan', isAudioMuted ? '🔇' : '🔊');
+        }
+
+        /* =====================================================================
+           3. STATE UTAMA & MANAJEMEN MODAL BEBAS KUNCI
+           ===================================================================== */
+        const WORLD_WIDTH = 2650;
+        const LANE_HALF_H = 110;
+
+        const gameState = {
+            screen: 'home', // 'home' | 'arena' | 'reflection'
+            stageIdx: 0,
+            score: 0,
+            streak: 0,
+            answerLogs: [], // { stageNum, topic, isCorrect }
+            easyTopic: 'Belum dipilih',
+            hardTopic: 'Belum dipilih'
+        };
+
+        const analog = {
+            active: false,
+            dx: 0,
+            dy: 0
+        };
+
+        const keysDown = {};
+
+        const player = {
+            x: 120,
+            y: 0,
+            speed: 4.4,
+            hp: 100,
+            maxHp: 100,
+            facing: 1,
+            aimAngle: 0,
+            walkCycle: 0,
+            atkCd: 0,
+            dashCd: 0,
+            novaCd: 0,
+            slashAnim: 0,
+            novaAnim: 0,
+            hitFlash: 0
+        };
+
+        let worldStages = [];
+        let projectiles = [];
+        let particles = [];
+        let floatingTexts = [];
+        let shakeFrames = 0;
+        let toastTimerId = null;
+
+        function resetAnalogAndKeys() {
+            analog.active = false;
+            analog.dx = 0;
+            analog.dy = 0;
+            Object.keys(keysDown).forEach(k => { keysDown[k] = false; });
+            const thumb = document.getElementById('joystickThumb');
+            if (thumb) thumb.style.transform = 'translate(0px, 0px)';
+        }
+
+        function closeAllModals() {
+            ['turretMaterialModal', 'turretQuestionModal', 'heroDefeatedModal', 'codexModal'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            resetAnalogAndKeys();
+        }
+
+        function isModalOpen() {
+            return ['turretMaterialModal', 'turretQuestionModal', 'heroDefeatedModal', 'codexModal'].some(id => {
+                const el = document.getElementById(id);
+                return el && !el.classList.contains('hidden');
+            });
+        }
+
+        function getActiveStage() {
+            return worldStages[gameState.stageIdx] || null;
+        }
+
+        function showToast(msg, icon = '⚔️') {
+            const box = document.getElementById('toastBox');
+            const msgEl = document.getElementById('toastMessage');
+            const iconEl = document.getElementById('toastIcon');
+            if (!box || !msgEl || !iconEl) return;
+
+            msgEl.textContent = msg;
+            iconEl.textContent = icon;
+            box.classList.remove('opacity-0', '-translate-y-3');
+            box.classList.add('opacity-100', 'translate-y-0');
+
+            if (toastTimerId) clearTimeout(toastTimerId);
+            toastTimerId = setTimeout(() => {
+                box.classList.add('opacity-0', '-translate-y-3');
+                box.classList.remove('opacity-100', 'translate-y-0');
+            }, 2600);
+        }
+
+        /* =====================================================================
+           4. INISIALISASI TAHAP & CANVAS 2D
+           ===================================================================== */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let canvasW = 900;
+        let canvasH = 520;
+        let cameraX = 0;
+        let loopHandle = null;
+
+        function resizeGameCanvas() {
+            const wrap = document.getElementById('canvasWrapper');
+            if (!wrap) return;
+            canvasW = Math.max(320, wrap.clientWidth);
+            canvasH = Math.max(260, wrap.clientHeight);
+            canvas.width = canvasW;
+            canvas.height = canvasH;
+        }
+
+        function initWorldStages() {
+            player.x = 120;
+            player.y = 0;
+            player.hp = 100;
+            player.maxHp = 100;
+            player.facing = 1;
+            player.aimAngle = 0;
+            player.walkCycle = 0;
+            player.atkCd = 0;
+            player.dashCd = 0;
+            player.novaCd = 0;
+            player.slashAnim = 0;
+            player.novaAnim = 0;
+            player.hitFlash = 0;
+
+            cameraX = 0;
+            projectiles = [];
+            particles = [];
+            floatingTexts = [];
+            shakeFrames = 0;
+
+            worldStages = STAGES.map((cfg, idx) => ({
+                ...cfg,
+                index: idx,
+                turretY: 0,
+                materialAutoTriggered: false,
+                turretDestroyed: false,
+                questionCursor: 0,
+                monster: {
+                    name: cfg.monsterName,
+                    active: false,
+                    defeated: false,
+                    x: cfg.turretX - 80,
+                    y: 0,
+                    hp: 90,
+                    maxHp: 90,
+                    animPhase: 0,
+                    attackCooldown: 0,
+                    hitFlash: 0
+                }
+            }));
+        }
+
+        /* =====================================================================
+           5. KONTROL ANALOG VIRTUAL, KEYBOARD & SERANGAN
+           ===================================================================== */
+        const joystickBase = document.getElementById('joystickBase');
+        const joystickThumb = document.getElementById('joystickThumb');
+
+        function updateAnalogFromCoords(clientX, clientY) {
+            if (!joystickBase || !joystickThumb) return;
+            const rect = joystickBase.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const maxR = Math.max(24, rect.width * 0.36);
+
+            let dx = clientX - cx;
+            let dy = clientY - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxR) {
+                dx = (dx / dist) * maxR;
+                dy = (dy / dist) * maxR;
+            }
+
+            joystickThumb.style.transform = `translate(${dx}px, ${dy}px)`;
+            analog.dx = dx / maxR;
+            analog.dy = dy / maxR;
+        }
+
+        joystickBase.addEventListener('touchstart', (e) => {
+            if (gameState.screen !== 'arena' || isModalOpen()) return;
+            e.preventDefault();
+            analog.active = true;
+            if (e.touches.length > 0) {
+                updateAnalogFromCoords(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        joystickBase.addEventListener('touchmove', (e) => {
+            if (!analog.active || gameState.screen !== 'arena' || isModalOpen()) return;
+            e.preventDefault();
+            if (e.touches.length > 0) {
+                updateAnalogFromCoords(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        joystickBase.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            resetAnalogAndKeys();
+        }, { passive: false });
+
+        joystickBase.addEventListener('touchcancel', () => {
+            resetAnalogAndKeys();
+        });
+
+        joystickBase.addEventListener('mousedown', (e) => {
+            if (gameState.screen !== 'arena' || isModalOpen()) return;
+            analog.active = true;
+            updateAnalogFromCoords(e.clientX, e.clientY);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (analog.active && gameState.screen === 'arena' && !isModalOpen()) {
+                updateAnalogFromCoords(e.clientX, e.clientY);
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (analog.active) resetAnalogAndKeys();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            keysDown[e.code] = true;
+            if (gameState.screen === 'arena' && !isModalOpen()) {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    triggerBasicAttack();
+                } else if (e.code === 'KeyQ' || e.code === 'ShiftLeft') {
+                    triggerDash();
+                } else if (e.code === 'KeyE') {
+                    triggerNova();
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keysDown[e.code] = false;
+        });
+
+        function triggerBasicAttack() {
+            if (gameState.screen !== 'arena' || isModalOpen()) return;
+            if (player.atkCd > 0) return;
+
+            player.atkCd = 14;
+            player.slashAnim = 10;
+            playEffect('attack');
+
+            const st = getActiveStage();
+            if (st && st.monster.active && !st.monster.defeated) {
+                const m = st.monster;
+                const d = Math.hypot(m.x - player.x, m.y - player.y);
+                if (d <= 145) {
+                    player.aimAngle = Math.atan2(m.y - player.y, m.x - player.x);
+                    player.facing = m.x >= player.x ? 1 : -1;
+                    damageMonster(35);
+                    return;
+                }
+            }
+
+            projectiles.push({
+                fromPlayer: true,
+                x: player.x + Math.cos(player.aimAngle) * 24,
+                y: player.y + Math.sin(player.aimAngle) * 24,
+                vx: Math.cos(player.aimAngle) * 9.5,
+                vy: Math.sin(player.aimAngle) * 9.5,
+                r: 6,
+                dmg: 30,
+                color: '#fbbf24',
+                life: 28
+            });
+        }
+
+        function triggerDash() {
+            if (gameState.screen !== 'arena' || isModalOpen()) return;
+            if (player.dashCd > 0) return;
+
+            player.dashCd = 150;
+            playEffect('attack');
+            spawnParticles(player.x, player.y, '#38bdf8', 14);
+
+            const st = getActiveStage();
+            const limitX = st && !st.turretDestroyed ? st.gateX - 24 : WORLD_WIDTH - 40;
+            player.x = Math.max(40, Math.min(limitX, player.x + Math.cos(player.aimAngle) * 105));
+            player.y = Math.max(-LANE_HALF_H + 22, Math.min(LANE_HALF_H - 22, player.y + Math.sin(player.aimAngle) * 105));
+
+            spawnParticles(player.x, player.y, '#38bdf8', 14);
+            spawnFloatingText(player.x, player.y - 28, 'DASH!', '#38bdf8');
+        }
+
+        function triggerNova() {
+            if (gameState.screen !== 'arena' || isModalOpen()) return;
+            if (player.novaCd > 0) return;
+
+            player.novaCd = 240;
+            player.novaAnim = 16;
+            playEffect('success');
+            spawnParticles(player.x, player.y, '#c084fc', 24);
+
+            const st = getActiveStage();
+            if (st && st.monster.active && !st.monster.defeated) {
+                const m = st.monster;
+                if (Math.hypot(m.x - player.x, m.y - player.y) <= 165) {
+                    damageMonster(55);
+                    return;
+                }
+            }
+            spawnFloatingText(player.x, player.y - 28, 'NOVA!', '#c084fc');
+        }
+
+        function damageMonster(amount) {
+            const st = getActiveStage();
+            if (!st || !st.monster.active || st.monster.defeated) return;
+
+            const m = st.monster;
+            m.hp = Math.max(0, m.hp - amount);
+            m.hitFlash = 8;
+            spawnParticles(m.x, m.y, st.color, 12);
+            spawnFloatingText(m.x, m.y - 34, `-${amount}`, '#fbbf24');
+
+            if (m.hp <= 0) {
+                m.defeated = true;
+                m.active = false;
+                spawnParticles(m.x, m.y, '#fbbf24', 28);
+                setTimeout(() => {
+                    if (gameState.screen === 'arena') {
+                        openTurretQuestionModal();
+                    }
+                }, 220);
+            }
+        }
+
+        function hurtPlayer(dmg, sourceName) {
+            if (gameState.screen !== 'arena' || isModalOpen()) return;
+            player.hp = Math.max(0, player.hp - dmg);
+            player.hitFlash = 10;
+            shakeFrames = 8;
+            playEffect('damage');
+            spawnParticles(player.x, player.y, '#f43f5e', 10);
+            spawnFloatingText(player.x, player.y - 32, `-${dmg} HP`, '#f43f5e');
+            updateHud();
+
+            if (player.hp <= 0) {
+                openHeroDefeatedModal(sourceName || 'Monster Penjaga');
+            }
+        }
+
+        function spawnParticles(x, y, color, count = 16) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = Math.random() * 3.8 + 1;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(a) * sp,
+                    vy: Math.sin(a) * sp,
+                    life: 1,
+                    decay: Math.random() * 0.035 + 0.025,
+                    size: Math.random() * 3.5 + 2,
+                    color
+                });
+            }
+        }
+
+        function spawnFloatingText(x, y, text, color) {
+            floatingTexts.push({ x, y, text, color, life: 1 });
+        }
+
+        /* =====================================================================
+           6. LOOP GAMEPLAY, AI MONSTER & RENDERING CANVAS 2D
+           ===================================================================== */
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvasW, canvasH);
+
+            const paused = isModalOpen();
+            if (gameState.screen === 'arena' && !paused) {
+                updatePlayerMovement();
+                checkStageTurretTrigger();
+                updateMonsterAI();
+                updateProjectiles();
+            }
+
+            if (shakeFrames > 0) shakeFrames--;
+
+            ctx.save();
+            if (shakeFrames > 0) {
+                const mag = shakeFrames * 0.7;
+                ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+            }
+
+            drawCorridor();
+            drawStagesAndMonsters();
+            drawSamuraiHero();
+            drawProjectilesAndEffects();
+            drawMinimap();
+            ctx.restore();
+
+            loopHandle = requestAnimationFrame(gameLoop);
+        }
+
+        function updatePlayerMovement() {
+            let ix = analog.dx;
+            let iy = analog.dy;
+
+            if (keysDown['KeyW'] || keysDown['ArrowUp']) iy -= 1;
+            if (keysDown['KeyS'] || keysDown['ArrowDown']) iy += 1;
+            if (keysDown['KeyA'] || keysDown['ArrowLeft']) ix -= 1;
+            if (keysDown['KeyD'] || keysDown['ArrowRight']) ix += 1;
+
+            const mag = Math.hypot(ix, iy);
+            if (mag > 0.08) {
+                const ux = ix / Math.max(1, mag);
+                const uy = iy / Math.max(1, mag);
+                player.x += ux * player.speed;
+                player.y += uy * player.speed;
+                player.aimAngle = Math.atan2(uy, ux);
+                if (Math.abs(ux) > 0.1) {
+                    player.facing = ux > 0 ? 1 : -1;
+                }
+                player.walkCycle += 0.24;
+            } else {
+                player.walkCycle += 0.05;
+            }
+
+            player.y = Math.max(-LANE_HALF_H + 22, Math.min(LANE_HALF_H - 22, player.y));
+            player.x = Math.max(40, Math.min(WORLD_WIDTH - 40, player.x));
+
+            const st = getActiveStage();
+            if (st && !st.turretDestroyed) {
+                const limitX = st.gateX - 24;
+                if (player.x > limitX) player.x = limitX;
+            }
+
+            const desiredCam = Math.max(0, Math.min(WORLD_WIDTH - canvasW, player.x - canvasW * 0.34));
+            cameraX += (desiredCam - cameraX) * 0.14;
+
+            if (player.atkCd > 0) player.atkCd--;
+            if (player.slashAnim > 0) player.slashAnim--;
+            if (player.novaAnim > 0) player.novaAnim--;
+            if (player.hitFlash > 0) player.hitFlash--;
+
+            if (player.dashCd > 0) {
+                player.dashCd--;
+                const badge = document.getElementById('dashCooldownBadge');
+                if (badge) {
+                    badge.classList.remove('hidden');
+                    badge.textContent = Math.ceil(player.dashCd / 60) + 's';
+                }
+            } else {
+                const badge = document.getElementById('dashCooldownBadge');
+                if (badge) badge.classList.add('hidden');
+            }
+
+            if (player.novaCd > 0) {
+                player.novaCd--;
+                const badge = document.getElementById('novaCooldownBadge');
+                if (badge) {
+                    badge.classList.remove('hidden');
+                    badge.textContent = Math.ceil(player.novaCd / 60) + 's';
+                }
+            } else {
+                const badge = document.getElementById('novaCooldownBadge');
+                if (badge) badge.classList.add('hidden');
+            }
+        }
+
+        function checkStageTurretTrigger() {
+            const st = getActiveStage();
+            if (!st || st.turretDestroyed || st.materialAutoTriggered) return;
+
+            const dist = Math.hypot(player.x - st.turretX, player.y - st.turretY);
+            if (dist <= 125) {
+                st.materialAutoTriggered = true;
+                openTurretMaterialByStage(st);
+            }
+        }
+
+        function updateMonsterAI() {
+            const st = getActiveStage();
+            if (!st || !st.monster.active || st.monster.defeated) return;
+
+            const m = st.monster;
+            m.animPhase += 0.08;
+            if (m.hitFlash > 0) m.hitFlash--;
+
+            const dist = Math.hypot(player.x - m.x, player.y - m.y);
+            if (dist > 46) {
+                const ang = Math.atan2(player.y - m.y, player.x - m.x);
+                m.x += Math.cos(ang) * 1.55;
+                m.y += Math.sin(ang) * 1.55;
+            } else if (m.attackCooldown % 42 === 0) {
+                hurtPlayer(12, m.name);
+            }
+
+            m.attackCooldown++;
+            if (m.attackCooldown >= 62) {
+                m.attackCooldown = 0;
+                const ang = Math.atan2(player.y - m.y, player.x - m.x);
+                projectiles.push({
+                    fromPlayer: false,
+                    x: m.x,
+                    y: m.y,
+                    vx: Math.cos(ang) * 5.0,
+                    vy: Math.sin(ang) * 5.0,
+                    r: 6.5,
+                    dmg: 14,
+                    color: st.color,
+                    life: 60
+                });
+            }
+        }
+
+        function updateProjectiles() {
+            const st = getActiveStage();
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const p = projectiles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+
+                if (p.life <= 0) {
+                    projectiles.splice(i, 1);
+                    continue;
+                }
+
+                if (p.fromPlayer) {
+                    if (st && st.monster.active && !st.monster.defeated) {
+                        if (Math.hypot(p.x - st.monster.x, p.y - st.monster.y) <= 24 + p.r) {
+                            damageMonster(p.dmg);
+                            projectiles.splice(i, 1);
+                        }
+                    }
+                } else if (Math.hypot(p.x - player.x, p.y - player.y) <= 20 + p.r) {
+                    const attacker = st && st.monster ? st.monster.name : 'Monster Penjaga';
+                    projectiles.splice(i, 1);
+                    hurtPlayer(p.dmg, attacker);
+                    if (player.hp <= 0) break;
+                }
+            }
+        }
+
+        function drawCorridor() {
+            const midY = canvasH * 0.49;
+
+            ctx.fillStyle = '#060911';
+            ctx.fillRect(0, 0, canvasW, canvasH);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, midY - LANE_HALF_H, canvasW, LANE_HALF_H * 2);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, midY - LANE_HALF_H - 12, canvasW, 12);
+            ctx.fillRect(0, midY + LANE_HALF_H, canvasW, 12);
+
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, midY - LANE_HALF_H);
+            ctx.lineTo(canvasW, midY - LANE_HALF_H);
+            ctx.moveTo(0, midY + LANE_HALF_H);
+            ctx.lineTo(canvasW, midY + LANE_HALF_H);
+            ctx.stroke();
+
+            ctx.save();
+            ctx.translate(-cameraX, midY);
+
+            const startX = Math.floor(cameraX / 120) * 120;
+            const endX = cameraX + canvasW + 120;
+            for (let x = startX; x < endX; x += 120) {
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(x, -LANE_HALF_H);
+                ctx.lineTo(x, LANE_HALF_H);
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+                ctx.font = 'bold 15px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('❯❯', x + 60, 5);
+            }
+
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+            ctx.beginPath();
+            ctx.arc(120, 0, 42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // Menara Obelisk Turret (pilar putih beraksen biru, kristal biru, pita emas)
+        function drawTurretObelisk(x, y, accentColor, isLocked, isBroken) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(0, 22, 28, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (isBroken) {
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.ellipse(0, 8, 22, 9, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#475569';
+                ctx.stroke();
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = 'bold 10px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('RUNTUH', 0, 11);
+                ctx.restore();
+                return;
+            }
+
+            const hover = isLocked ? 0 : Math.sin(Date.now() * 0.003 + x) * 3;
+            ctx.translate(0, hover);
+
+            ctx.fillStyle = isLocked ? '#64748b' : '#e2e8f0';
+            ctx.beginPath();
+            ctx.moveTo(-13, 18);
+            ctx.lineTo(-9, -28);
+            ctx.lineTo(9, -28);
+            ctx.lineTo(13, 18);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = isLocked ? '#475569' : '#0284c7';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(0, 15);
+            ctx.lineTo(0, -25);
+            ctx.stroke();
+
+            ctx.fillStyle = isLocked ? '#475569' : accentColor;
+            ctx.beginPath();
+            ctx.moveTo(0, -44);
+            ctx.lineTo(10, -29);
+            ctx.lineTo(0, -22);
+            ctx.lineTo(-10, -29);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = isLocked ? '#78716c' : '#fbbf24';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(-18, -36);
+            ctx.quadraticCurveTo(18, -14, -15, 10);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // Monster Penjaga Pohon (batang kayu berulir, mata oranye menyala, jamur bercahaya)
+        function drawTreeGuardian(m, accentColor) {
+            ctx.save();
+            const bob = Math.sin(m.animPhase) * 3.5;
+            ctx.translate(m.x, m.y + bob);
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(0, 22, 22, 7.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (m.hitFlash > 0) {
+                ctx.filter = 'brightness(1.8)';
+            }
+
+            ctx.strokeStyle = '#5c3a21';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-5, -18);
+            ctx.lineTo(-16, -32);
+            ctx.moveTo(5, -18);
+            ctx.lineTo(17, -31);
+            ctx.stroke();
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(-16, -34, 4, Math.PI, 0);
+            ctx.arc(17, -33, 4, Math.PI, 0);
+            ctx.fill();
+
+            ctx.fillStyle = '#6f4527';
+            ctx.beginPath();
+            ctx.roundRect(-15, -20, 30, 38, 10);
+            ctx.fill();
+            ctx.strokeStyle = '#3e2412';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#f97316';
+            ctx.shadowColor = '#fb923c';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(-6, -6, 4.2, 0, Math.PI * 2);
+            ctx.arc(6, -6, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.strokeStyle = '#29160a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 4, 7, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+
+            ctx.filter = 'none';
+
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-24, -45, 48, 5);
+            ctx.fillStyle = accentColor;
+            ctx.fillRect(-24, -45, 48 * (m.hp / m.maxHp), 5);
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 10px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(m.name, 0, -51);
+
+            ctx.restore();
+        }
+
+        // Hero Samurai (zirah merah-hitam, helm tanduk, katana)
+        function drawSamuraiHero() {
+            const midY = canvasH * 0.49;
+            ctx.save();
+            ctx.translate(-cameraX, midY);
+
+            const stride = Math.sin(player.walkCycle) * 3;
+            ctx.translate(player.x, player.y + stride);
+
+            if (player.novaAnim > 0) {
+                const p = 1 - player.novaAnim / 16;
+                ctx.beginPath();
+                ctx.arc(0, 0, 26 + p * 115, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(192, 132, 252, ${1 - p})`;
+                ctx.lineWidth = 4;
+                ctx.stroke();
+            }
+
+            if (player.slashAnim > 0) {
+                ctx.beginPath();
+                ctx.arc(0, 0, 44, player.aimAngle - 0.8, player.aimAngle + 0.8);
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 5;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(0, 20 - stride, 19, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.scale(player.facing, 1);
+            if (player.hitFlash > 0) ctx.filter = 'brightness(1.8)';
+
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.roundRect(-12, -12, 24, 24, 6);
+            ctx.fill();
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(0, -16, 11, Math.PI, 0);
+            ctx.fill();
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(-4, -25);
+            ctx.lineTo(-10, -34);
+            ctx.moveTo(4, -25);
+            ctx.lineTo(10, -34);
+            ctx.stroke();
+
+            const tilt = player.slashAnim > 0 ? 0.55 : -0.35;
+            ctx.save();
+            ctx.translate(10, -2);
+            ctx.rotate(tilt);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(24, -10);
+            ctx.stroke();
+            ctx.strokeStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.moveTo(-4, 2);
+            ctx.lineTo(4, -1);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.restore();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-22, -44, 44, 5);
+            ctx.fillStyle = '#10b981';
+            ctx.fillRect(-22, -44, 44 * (player.hp / player.maxHp), 5);
+
+            ctx.restore();
+        }
+
+        function drawStagesAndMonsters() {
+            const midY = canvasH * 0.49;
+            ctx.save();
+            ctx.translate(-cameraX, midY);
+
+            worldStages.forEach((st, idx) => {
+                const locked = idx > gameState.stageIdx;
+                const active = idx === gameState.stageIdx;
+
+                if (active && !st.turretDestroyed && !st.materialAutoTriggered) {
+                    ctx.strokeStyle = `${st.color}66`;
+                    ctx.setLineDash([6, 6]);
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(st.turretX, st.turretY, 122, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                drawTurretObelisk(st.turretX, st.turretY, st.color, locked, st.turretDestroyed);
+
+                const label = `${st.turretTitle}: ${st.shortTopic}`;
+                ctx.font = 'bold 11px "Plus Jakarta Sans", sans-serif';
+                const w = ctx.measureText(label).width + 14;
+                ctx.fillStyle = 'rgba(9, 13, 22, 0.92)';
+                ctx.beginPath();
+                ctx.roundRect(st.turretX - w / 2, -74, w, 20, 7);
+                ctx.fill();
+                ctx.strokeStyle = st.turretDestroyed ? '#475569' : (locked ? '#334155' : st.color);
+                ctx.stroke();
+
+                ctx.fillStyle = st.turretDestroyed ? '#94a3b8' : '#f8fafc';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, st.turretX, -64);
+
+                if (!st.turretDestroyed) {
+                    ctx.strokeStyle = active ? st.color : '#475569';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(st.gateX, -LANE_HALF_H + 8);
+                    ctx.lineTo(st.gateX, LANE_HALF_H - 8);
+                    ctx.stroke();
+                }
+
+                if (st.monster.active && !st.monster.defeated) {
+                    drawTreeGuardian(st.monster, st.color);
+                }
+            });
+
+            ctx.restore();
+        }
+
+        function drawProjectilesAndEffects() {
+            const midY = canvasH * 0.49;
+            ctx.save();
+            ctx.translate(-cameraX, midY);
+
+            projectiles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.life -= pt.decay;
+                if (pt.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                ctx.globalAlpha = pt.life;
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 0.85;
+                ft.life -= 0.025;
+                if (ft.life <= 0) {
+                    floatingTexts.splice(i, 1);
+                    continue;
+                }
+                ctx.globalAlpha = ft.life;
+                ctx.fillStyle = ft.color;
+                ctx.font = 'bold 13px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.globalAlpha = 1;
+            }
+
+            ctx.restore();
+        }
+
+        function drawMinimap() {
+            const mw = Math.min(220, canvasW * 0.44);
+            const mh = 32;
+            const px = 12;
+            const py = 44;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(9, 13, 22, 0.86)';
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.beginPath();
+            ctx.roundRect(px, py, mw, mh, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.5)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(px + 12, py + mh / 2);
+            ctx.lineTo(px + mw - 12, py + mh / 2);
+            ctx.stroke();
+
+            worldStages.forEach((st, idx) => {
+                const tx = px + 12 + (st.turretX / WORLD_WIDTH) * (mw - 24);
+                ctx.fillStyle = st.turretDestroyed ? '#10b981' : (idx === gameState.stageIdx ? st.color : '#475569');
+                ctx.beginPath();
+                ctx.arc(tx, py + mh / 2, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            const hx = px + 12 + (player.x / WORLD_WIDTH) * (mw - 24);
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(hx, py + mh / 2, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        /* =====================================================================
+           7. ALUR MATERI TURRET, MONSTER, SOAL & HERO GUGUR
+           ===================================================================== */
+        function openTurretMaterialByStage(st) {
+            if (!st) return;
+            resetAnalogAndKeys();
+            playEffect('success');
+
+            document.getElementById('tmIcon').textContent = st.icon;
+            document.getElementById('tmStageTag').textContent = `Tahap ${st.stageNum} dari 4 • Materi ${st.turretTitle}`;
+            document.getElementById('tmTitle').textContent = st.topic;
+            document.getElementById('tmConcept').innerHTML = st.concept;
+            document.getElementById('tmFormula').textContent = st.formula;
+            document.getElementById('tmExample').innerHTML = st.exampleHtml;
+
+            document.getElementById('turretMaterialModal').classList.remove('hidden');
+        }
+
+        function openCurrentTurretMaterial() {
+            const st = getActiveStage();
+            if (!st) return;
+            st.materialAutoTriggered = true;
+            openTurretMaterialByStage(st);
+        }
+
+        function closeTurretMaterialModal() {
+            document.getElementById('turretMaterialModal').classList.add('hidden');
+            resetAnalogAndKeys();
+
+            const st = getActiveStage();
+            if (!st) return;
+
+            if (!st.monster.active && !st.monster.defeated && !st.turretDestroyed) {
+                st.monster.active = true;
+                st.monster.x = st.turretX - 75;
+                st.monster.y = 0;
+                spawnParticles(st.monster.x, st.monster.y, st.color, 20);
+                spawnFloatingText(st.monster.x, st.monster.y - 30, `${st.monster.name} MUNCUL!`, st.color);
+                updateHud();
+                showToast(`${st.monster.name} muncul! Kalahkan untuk membuka soal.`, '👹');
+            }
+        }
+
+        function openTurretQuestionModal() {
+            const st = getActiveStage();
+            if (!st) return;
+
+            resetAnalogAndKeys();
+            projectiles = [];
+
+            const qObj = st.questions[st.questionCursor % st.questions.length];
+
+            document.getElementById('tqTurretBadge').textContent = `🏰 ${st.turretTitle} (Tahap ${st.stageNum}/4)`;
+            document.getElementById('tqTopicBadge').textContent = st.shortTopic;
+            document.getElementById('tqQuestionText').textContent = qObj.text;
+
+            document.getElementById('tqExplanationBox').classList.add('hidden');
+            document.getElementById('tqContinueBtn').classList.add('hidden');
+
+            const box = document.getElementById('tqOptionsBox');
+            box.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            qObj.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'tq-option-btn btn-ui text-left p-3.5 sm:p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-100 text-xs sm:text-sm flex items-center gap-3';
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-600 flex items-center justify-center font-bold text-amber-300 shrink-0">${letters[idx]}</span>
+                    <span class="font-medium">${optText}</span>
+                `;
+                btn.onclick = () => handleTurretQuizSelection(idx, btn, qObj);
+                box.appendChild(btn);
+            });
+
+            document.getElementById('turretQuestionModal').classList.remove('hidden');
+        }
+
+        function handleTurretQuizSelection(selectedIdx, btnEl, qObj) {
+            const st = getActiveStage();
+            if (!st) return;
+
+            document.querySelectorAll('.tq-option-btn').forEach((b, i) => {
+                b.disabled = true;
+                if (i === qObj.correctIndex) {
+                    b.classList.remove('bg-slate-900', 'border-slate-700');
+                    b.classList.add('bg-emerald-500/20', 'border-emerald-400', 'text-emerald-100');
+                }
+            });
+
+            const isCorrect = selectedIdx === qObj.correctIndex;
+            const expBox = document.getElementById('tqExplanationBox');
+            const fbIcon = document.getElementById('tqFeedbackIcon');
+            const fbTitle = document.getElementById('tqFeedbackTitle');
+            const expText = document.getElementById('tqExplanationText');
+
+            expBox.classList.remove('hidden', 'bg-emerald-950/60', 'border-emerald-500/50', 'bg-rose-950/60', 'border-rose-500/50');
+
+            gameState.answerLogs.push({
+                stageNum: st.stageNum,
+                topic: st.shortTopic,
+                isCorrect
+            });
+
+            if (isCorrect) {
+                playEffect('success');
+                st.turretDestroyed = true;
+                gameState.streak++;
+                const pts = 200 + (gameState.streak - 1) * 50;
+                gameState.score += pts;
+                player.hp = Math.min(player.maxHp, player.hp + 30);
+
+                expBox.classList.add('bg-emerald-950/60', 'border-emerald-500/50');
+                fbIcon.textContent = '💥';
+                fbTitle.textContent = `${st.turretTitle} RUNTUH! (+${pts} Poin)`;
+                fbTitle.className = 'font-bold text-base sm:text-lg text-emerald-300';
+            } else {
+                playEffect('damage');
+                btnEl.classList.remove('bg-slate-900', 'border-slate-700');
+                btnEl.classList.add('bg-rose-500/25', 'border-rose-400', 'text-rose-100');
+
+                gameState.streak = 0;
+                st.questionCursor++;
+                st.monster.defeated = false;
+                st.monster.active = true;
+                st.monster.hp = 55;
+                st.monster.x = st.turretX - 65;
+                st.monster.y = 0;
+
+                expBox.classList.add('bg-rose-950/60', 'border-rose-500/50');
+                fbIcon.textContent = '💡';
+                fbTitle.textContent = 'Belum Tepat! Pelajari Pembahasan & Kalahkan Monster Lagi:';
+                fbTitle.className = 'font-bold text-base sm:text-lg text-rose-300';
+            }
+
+            expText.innerHTML = qObj.explanation;
+            updateHud();
+
+            const contBtn = document.getElementById('tqContinueBtn');
+            contBtn.classList.remove('hidden');
+            contBtn.textContent = st.turretDestroyed
+                ? (gameState.stageIdx >= worldStages.length - 1
+                    ? 'Semua Turret Runtuh! Buka Refleksi 🏆'
+                    : `Gerbang Terbuka! Menuju Turret ${st.stageNum + 1} ➔`)
+                : 'Lanjut Melawan Monster Penjaga ⚔️';
+        }
+
+        function advanceAfterTurretQuestion() {
+            document.getElementById('turretQuestionModal').classList.add('hidden');
+            resetAnalogAndKeys();
+
+            const st = getActiveStage();
+            if (!st) return;
+
+            if (st.turretDestroyed) {
+                spawnParticles(st.turretX, st.turretY, st.color, 32);
+                spawnFloatingText(st.turretX, st.turretY - 28, 'GERBANG TERBUKA ➔', '#34d399');
+
+                if (gameState.stageIdx >= worldStages.length - 1) {
+                    setTimeout(() => openReflectionScreen(), 350);
+                    return;
+                }
+
+                gameState.stageIdx++;
+                updateHud();
+                showToast(`Tahap ${gameState.stageIdx + 1}: Gerakkan Hero menuju Turret ${gameState.stageIdx + 1}!`, '🚀');
+            } else {
+                updateHud();
+            }
+        }
+
+        function openHeroDefeatedModal(monsterName) {
+            resetAnalogAndKeys();
+            projectiles = [];
+            const st = getActiveStage();
+            document.getElementById('defeatedMonsterName').textContent = monsterName;
+            document.getElementById('defeatedStageText').textContent = `Tahap ${st ? st.stageNum : 1} / 4`;
+            document.getElementById('defeatedScoreText').textContent = `${gameState.score}`;
+            document.getElementById('heroDefeatedModal').classList.remove('hidden');
+        }
+
+        function retryCurrentStage() {
+            document.getElementById('heroDefeatedModal').classList.add('hidden');
+            resetAnalogAndKeys();
+
+            const st = getActiveStage();
+            player.hp = player.maxHp;
+            player.hitFlash = 0;
+            player.atkCd = 0;
+            player.dashCd = 0;
+            player.novaCd = 0;
+            projectiles = [];
+            gameState.streak = 0;
+
+            if (st) {
+                const startX = gameState.stageIdx > 0 ? worldStages[gameState.stageIdx - 1].gateX + 45 : 120;
+                player.x = startX;
+                player.y = 0;
+                st.turretDestroyed = false;
+                st.materialAutoTriggered = true;
+                st.monster.defeated = false;
+                st.monster.active = true;
+                st.monster.hp = st.monster.maxHp;
+                st.monster.x = st.turretX - 75;
+                st.monster.y = 0;
+                st.monster.attackCooldown = 0;
+                st.monster.hitFlash = 0;
+            }
+
+            updateHud();
+            showToast('HP pulih 100%! Kalahkan Monster Penjaga dan jawab soalnya.', '💪');
+        }
+
+        function returnToHomeScreen() {
+            closeAllModals();
+            gameState.screen = 'home';
+            if (loopHandle) cancelAnimationFrame(loopHandle);
+            document.getElementById('arenaScreen').classList.add('hidden');
+            document.getElementById('reflectionScreen').classList.add('hidden');
+            document.getElementById('homeScreen').classList.remove('hidden');
+        }
+
+        /* =====================================================================
+           8. KITAB MATERI, NAVIGASI LAYAR & REFLEKSI PEMBELAJARAN
+           ===================================================================== */
+        function renderCodexCards() {
+            const list = document.getElementById('codexCardsList');
+            if (!list) return;
+            list.innerHTML = STAGES.map(st => `
+                <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 sm:p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="font-bold text-base text-white">${st.icon} ${st.turretTitle}: ${st.topic}</span>
+                        <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-semibold">${st.ruleLabel}</span>
+                    </div>
+                    <p class="text-slate-300 text-xs sm:text-sm mb-3 leading-relaxed">${st.concept}</p>
+                    <div class="formula-chip mb-3">${st.formula}</div>
+                    <div class="bg-slate-800/75 rounded-xl p-3 text-xs text-slate-300 border-l-2 border-amber-400 space-y-1">
+                        <strong class="text-amber-300 block mb-1">Contoh Singkat:</strong>
+                        ${st.exampleHtml}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openCodexModal() {
+            renderCodexCards();
+            resetAnalogAndKeys();
+            document.getElementById('codexModal').classList.remove('hidden');
+        }
+
+        function closeCodexModal() {
+            document.getElementById('codexModal').classList.add('hidden');
+            resetAnalogAndKeys();
+        }
+
+        function startExpedition() {
+            prepareAudio();
+            closeAllModals();
+
+            gameState.screen = 'arena';
+            gameState.stageIdx = 0;
+            gameState.score = 0;
+            gameState.streak = 0;
+            gameState.answerLogs = [];
+
+            document.getElementById('homeScreen').classList.add('hidden');
+            document.getElementById('reflectionScreen').classList.add('hidden');
+            document.getElementById('arenaScreen').classList.remove('hidden');
+
+            resizeGameCanvas();
+            initWorldStages();
+            updateHud();
+
+            if (loopHandle) cancelAnimationFrame(loopHandle);
+            gameLoop();
+            showToast('Tahap 1: Gerakkan Hero menuju Turret 1!', '⚔️');
+        }
+
+        function resetExpedition() {
+            startExpedition();
+            showToast('Ekspedisi diulang dari Tahap 1!', '🔄');
+        }
+
+        function updateHud() {
+            const st = getActiveStage();
+            const stageNum = st ? st.stageNum : 4;
+
+            const badge = document.getElementById('hudStageBadge');
+            if (badge) badge.textContent = `Tahap ${stageNum}/4`;
+
+            const scoreEl = document.getElementById('hudScoreText');
+            if (scoreEl) scoreEl.textContent = `${gameState.score}`;
+
+            const streakEl = document.getElementById('hudStreakText');
+            if (streakEl) streakEl.textContent = `${gameState.streak}🔥`;
+
+            const hpBar = document.getElementById('hudHpBar');
+            if (hpBar) {
+                const pct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
+                hpBar.style.width = `${pct}%`;
+            }
+
+            const stepsEl = document.getElementById('hudStageSteps');
+            if (stepsEl) {
+                stepsEl.innerHTML = worldStages.map((s, idx) => {
+                    let cls = 'bg-slate-800 text-slate-400 border-slate-700';
+                    if (s.turretDestroyed) {
+                        cls = 'bg-emerald-500/25 text-emerald-300 border-emerald-400/50';
+                    } else if (idx === gameState.stageIdx) {
+                        cls = 'bg-amber-500/25 text-amber-300 border-amber-400/60 font-extrabold';
+                    }
+                    const sep = idx < 3 ? '<span class="text-slate-600">➔</span>' : '';
+                    return `<span class="px-2 py-0.5 rounded-md border text-[11px] ${cls}">T${s.stageNum}</span>${sep}`;
+                }).join('');
+            }
+
+            const guideEl = document.getElementById('stageObjectiveBanner');
+            if (guideEl && st) {
+                if (!st.materialAutoTriggered && !st.monster.active) {
+                    guideEl.textContent = `Tahap ${st.stageNum}: Jalan maju dekati ${st.turretTitle} (${st.shortTopic}) untuk membuka materinya!`;
+                } else if (st.monster.active && !st.monster.defeated) {
+                    guideEl.textContent = `Tahap ${st.stageNum}: Kalahkan ${st.monster.name} untuk membuka soal ${st.shortTopic}!`;
+                } else {
+                    guideEl.textContent = `Tahap ${st.stageNum}: Selesaikan tantangan ${st.turretTitle} (${st.shortTopic}).`;
+                }
+            }
+        }
+
+        function openReflectionScreen() {
+            closeAllModals();
+            gameState.screen = 'reflection';
+            if (loopHandle) cancelAnimationFrame(loopHandle);
+
+            document.getElementById('arenaScreen').classList.add('hidden');
+            document.getElementById('homeScreen').classList.add('hidden');
+            document.getElementById('reflectionScreen').classList.remove('hidden');
+
+            populateReflectionStats();
+        }
+
+        function populateReflectionStats() {
+            const destroyedCount = worldStages.filter(s => s.turretDestroyed).length;
+            const totalAttempts = gameState.answerLogs.length;
+            const correctCount = gameState.answerLogs.filter(item => item.isCorrect).length;
+            const acc = totalAttempts === 0 ? 0 : Math.round((correctCount / totalAttempts) * 100);
+
+            const statusEl = document.getElementById('refStatusBadge');
+            if (statusEl) {
+                statusEl.textContent = destroyedCount >= 4
+                    ? '🏆 EKSPEDISI TUNTAS • KEEMPAT TURRET RUNTUH!'
+                    : '⚔️ RINGKASAN HASIL & REFLEKSI PEMBELAJARAN';
+            }
+
+            document.getElementById('refScoreDisplay').textContent = `${gameState.score}`;
+            document.getElementById('refTurretDisplay').textContent = `${destroyedCount} / 4`;
+            document.getElementById('refCorrectDisplay').textContent = `${correctCount} / ${Math.max(4, totalAttempts)}`;
+            document.getElementById('refAccuracyDisplay').textContent = `${acc}%`;
+
+            const catGrid = document.getElementById('refCategoryAccuracyList');
+            catGrid.innerHTML = STAGES.map(st => {
+                const logsForStage = gameState.answerLogs.filter(l => l.stageNum === st.stageNum);
+                const rightForStage = logsForStage.filter(l => l.isCorrect).length;
+                const ratioPct = logsForStage.length === 0
+                    ? (st.turretDestroyed ? 100 : 0)
+                    : Math.round((rightForStage / logsForStage.length) * 100);
+
+                return `
+                    <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-3.5">
+                        <div class="flex justify-between items-center text-xs sm:text-sm mb-1.5">
+                            <span class="font-bold text-white">${st.icon} ${st.shortTopic}</span>
+                            <span class="font-bold text-slate-200">${rightForStage}/${Math.max(1, logsForStage.length)} Benar (${ratioPct}%)</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 mb-2">
+                            ${st.turretTitle} • ${st.turretDestroyed ? 'Turret Runtuh' : 'Belum Runtuh'}
+                        </div>
+                        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-300" style="width: ${ratioPct}%; background-color: ${st.color}"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectReflectionTopic(kind, btnEl) {
+            const groupId = kind === 'easy' ? 'easyChipsBox' : 'hardChipsBox';
+            const activeClasses = kind === 'easy'
+                ? ['bg-emerald-500/25', 'border-emerald-400', 'text-emerald-200', 'font-bold']
+                : ['bg-amber-500/25', 'border-amber-400', 'text-amber-200', 'font-bold'];
+
+            document.querySelectorAll(`#${groupId} .ref-tag`).forEach(el => {
+                el.classList.remove(
+                    'bg-emerald-500/25', 'border-emerald-400', 'text-emerald-200',
+                    'bg-amber-500/25', 'border-amber-400', 'text-amber-200', 'font-bold'
+                );
+                el.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-700');
+            });
+
+            btnEl.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700');
+            btnEl.classList.add(...activeClasses);
+
+            if (kind === 'easy') gameState.easyTopic = btnEl.textContent.trim();
+            else gameState.hardTopic = btnEl.textContent.trim();
+        }
+
+        function applyReflectionGuideQ2() {
+            const input = document.getElementById('refQuestion2Input');
+            if (input) {
+                input.value = 'Penjumlahan (+) dipakai untuk gabungan kejadian dengan kata hubung ATAU (∪), sedangkan perkalian (×) dipakai untuk irisan kejadian yang terjadi bersamaan/berurutan dengan kata hubung DAN (∩).';
+            }
+        }
+
+        function buildReflectionReportText() {
+            const nama = (document.getElementById('studentNameField').value || '').trim() || '-';
+            const kelas = (document.getElementById('studentClassField').value || '').trim() || '-';
+            const q2 = (document.getElementById('refQuestion2Input').value || '').trim() || '-';
+            const q3 = (document.getElementById('refQuestion3Input').value || '').trim() || '-';
+
+            const destroyedCount = worldStages.filter(s => s.turretDestroyed).length;
+            const totalAttempts = gameState.answerLogs.length;
+            const correctCount = gameState.answerLogs.filter(a => a.isCorrect).length;
+            const acc = totalAttempts === 0 ? 0 : Math.round((correctCount / totalAttempts) * 100);
+
+            const perStage = STAGES.map(st => {
+                const logs = gameState.answerLogs.filter(l => l.stageNum === st.stageNum);
+                const ok = logs.filter(l => l.isCorrect).length;
+                const pct = logs.length === 0 ? 0 : Math.round((ok / logs.length) * 100);
+                return `  - ${st.turretTitle} (${st.shortTopic}): ${ok}/${logs.length} benar (${pct}%)`;
+            }).join('\n');
+
+            return `=======================================================
+LAPORAN BELAJAR & REFLEKSI: ARENA PELUANG (EKSPEDISI 4 TURRET)
+Dikembangkan oleh JOURDAN RAFI ANNUR XII.2
+=======================================================
+Nama Siswa : ${nama}
+Kelas      : ${kelas}
+
+[1] RINGKASAN CAPAIAN
+- Total Skor         : ${gameState.score} poin
+- Turret Diruntuhkan : ${destroyedCount} dari 4 Turret
+- Akurasi Jawaban    : ${acc}% (${correctCount} benar dari ${totalAttempts} percobaan)
+
+[2] AKURASI PER TIPE SOAL
+${perStage}
+
+[3] REFLEKSI DIRI SISWA
+1. Bagian paling mudah : ${gameState.easyTopic}
+   Bagian paling menantang : ${gameState.hardTopic}
+2. Cara membedakan penjumlahan (+) dan perkalian (×) peluang:
+   "${q2}"
+3. Contoh situasi nyata peluang majemuk di sekitar:
+   "${q3}"
+=======================================================`;
+        }
+
+        function copyReflectionReport() {
+            const report = buildReflectionReportText();
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    navigator.clipboard.writeText(report).catch(() => {});
+                }
+                const ta = document.createElement('textarea');
+                ta.value = report;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('Ringkasan hasil & refleksi disalin!', '📋');
+            } catch (err) {
+                showToast('Silakan gunakan tombol Unduh Laporan (.txt).', '⚠️');
+            }
+        }
+
+        function downloadReflectionReport() {
+            try {
+                const report = buildReflectionReportText();
+                const safeName = ((document.getElementById('studentNameField').value || '').trim() || 'Siswa')
+                    .replace(/[^a-zA-Z0-9_-]/g, '_');
+                const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Refleksi_ArenaPeluang_${safeName}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Laporan (.txt) berhasil diunduh!', '⬇️');
+            } catch (err) {
+                showToast('Gagal mengunduh file di browser ini.', '⚠️');
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if (gameState.screen === 'arena') {
+                resizeGameCanvas();
+            }
+        });
+    </script>
+</body>
+</html>
